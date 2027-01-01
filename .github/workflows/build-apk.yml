@@ -1,4 +1,3 @@
-
 name: Build GoldLine APK
 
 on:
@@ -31,11 +30,13 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Android project
         id: project
@@ -52,12 +53,12 @@ jobs:
           unzip -q GoldLine-Android-Project.zip -d extracted
 
           echo "Project files:"
-          find extracted -maxdepth 4 -type f | sort | head -200
+          find extracted -maxdepth 5 -type f | sort | head -200
 
           PROJECT_DIR="$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)"
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "::error::Gradle Android project not found."
+            echo "::error::Gradle Android project not found. The ZIP must contain settings.gradle or settings.gradle.kts."
             exit 1
           fi
 
